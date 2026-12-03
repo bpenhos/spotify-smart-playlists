@@ -3,6 +3,7 @@ import psycopg2
 from spotipy.exceptions import SpotifyException
 from utils.logger import log_event
 from utils.spotify_auth import get_spotify_client
+from utils.create_exclusions_playlist import ensure_exclusions_playlist
 
 # ─────────────────────────────────────────────
 # Get Spotify client
@@ -22,10 +23,14 @@ cur = conn.cursor()
 cur.execute("SELECT playlist_id FROM playlist_mappings WHERE slug = %s", ("exclusions",))
 row = cur.fetchone()
 if not row:
-    cur.execute("SELECT slug, name, playlist_id FROM playlist_mappings")
-    print("FILAS:", cur.fetchall())
-    log_event("sync_exclusions", "❌ No 'exclusions' playlist found in playlist_mappings.")
-    exit(1)
+    log_event("sync_exclusions", "⚠️ No 'exclusions' row found. Creating playlist and DB row...")
+    ensure_exclusions_playlist(sp)
+    cur.execute("SELECT playlist_id FROM playlist_mappings WHERE slug = %s", ("exclusions",))
+    row = cur.fetchone()
+    if not row:
+        log_event("sync_exclusions", "❌ Could not create 'exclusions' playlist row. See earlier 'init' logs.")
+        print("ERROR: exclusions row still missing after ensure_exclusions_playlist()")
+        exit(1)
 
 playlist_url = row[0]
 playlist_id = playlist_url.split("/")[-1].split("?")[0]
