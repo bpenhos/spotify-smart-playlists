@@ -20,7 +20,7 @@ def ensure_exclusions_playlist(sp):
             return
 
         log_event("init", "📋 Creating 'exclusions' playlist via /me/playlists.")
-        playlist = sp.current_user_playlist_create("exclusions", public=False)
+        playlist = sp._post("me/playlists", payload={"name": "exclusions", "public": False})
         snapshot_id = playlist["snapshot_id"]
         playlist_url = playlist["external_urls"]["spotify"]
         log_event("init", f"📋 Created Spotify playlist: {playlist_url}")
