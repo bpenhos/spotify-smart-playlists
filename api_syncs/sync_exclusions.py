@@ -22,6 +22,8 @@ cur = conn.cursor()
 cur.execute("SELECT playlist_id FROM playlist_mappings WHERE slug = %s", ("exclusions",))
 row = cur.fetchone()
 if not row:
+    cur.execute("SELECT slug, name, playlist_id FROM playlist_mappings")
+    print("FILAS:", cur.fetchall())
     log_event("sync_exclusions", "❌ No 'exclusions' playlist found in playlist_mappings.")
     exit(1)
 
