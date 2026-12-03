@@ -19,7 +19,7 @@ cur = conn.cursor()
 # ─────────────────────────────────────────────
 # Get exclusion playlist ID
 # ─────────────────────────────────────────────
-cur.execute("SELECT playlist_id FROM playlist_mappings WHERE name = %s", ("exclusions",))
+cur.execute("SELECT playlist_id FROM playlist_mappings WHERE slug = %s", ("exclusions",))
 row = cur.fetchone()
 if not row:
     log_event("sync_exclusions", "❌ No 'exclusions' playlist found in playlist_mappings.")
