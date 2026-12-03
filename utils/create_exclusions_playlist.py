@@ -19,10 +19,8 @@ def ensure_exclusions_playlist(sp):
             log_event("init", "✅ Exclusions playlist already exists in DB.")
             return
 
-        log_event("init", "🔍 Calling sp.current_user() to get Spotify user.")
-        user = sp.current_user()
-        log_event("init", f"👤 Current Spotify user ID: {user['id']}")
-        playlist = sp.user_playlist_create(user["id"], "exclusions", public=False)
+        log_event("init", "📋 Creating 'exclusions' playlist via /me/playlists.")
+        playlist = sp.current_user_playlist_create("exclusions", public=False)
         snapshot_id = playlist["snapshot_id"]
         playlist_url = playlist["external_urls"]["spotify"]
         log_event("init", f"📋 Created Spotify playlist: {playlist_url}")
@@ -50,6 +48,7 @@ def ensure_exclusions_playlist(sp):
         if 'conn' in locals():
             conn.rollback()
         log_event("init", f"❌ Error ensuring exclusions playlist: {e}", level="error")
+        print(f"ERROR creating exclusions playlist: {e}")
     finally:
         if 'cur' in locals():
             cur.close()
