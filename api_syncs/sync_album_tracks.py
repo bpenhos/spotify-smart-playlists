@@ -16,7 +16,7 @@ _base_client = get_spotify_client()
 # Cliente sin reintentos automáticos: si Spotify pide esperar, la excepción sale de inmediato
 # en vez de dormir el proceso durante horas.
 sp = Spotify(
-        auth=_base_client.auth,
+        auth=_base_client._auth,
     retries=0,
     status_retries=0,
     requests_timeout=15,
