@@ -78,6 +78,10 @@ UNION
 rows = cur.fetchall()
 to_check = [track_id for (track_id,) in rows]
 
+# Cerramos la conexión aquí: no la necesitamos durante las esperas de Spotify
+cur.close()
+conn.close()
+
 log_event("check_track_availability", f"Eligible tracks to check: {len(to_check)}")
 
 # Step 2: Query Spotify and update records
@@ -93,25 +97,31 @@ for i, track_id in enumerate(to_check, start=1):
         log_event("check_track_availability", f"Error retrieving track {track_id}: {e}", level="error")
         is_playable = False
 
+    # Conexión nueva para cada canción, abierta justo antes de guardar
     try:
-        cur.execute("""
+        db = get_db_connection()
+        db_cur = db.cursor()
+        db_cur.execute("""
             INSERT INTO track_availability (track_id, is_playable, checked_at)
             VALUES (%s, %s, %s)
             ON CONFLICT (track_id) DO UPDATE SET
                 is_playable = EXCLUDED.is_playable,
                 checked_at = EXCLUDED.checked_at;
         """, (track_id, is_playable, now))
+        db.commit()
+        db.close()
     except Exception as db_err:
         log_event("check_track_availability", f"Database error for track {track_id}: {db_err}", level="error")
 
     if i % 50 == 0 or i == len(to_check):
-        conn.commit()
         log_event("check_track_availability", f"Committed batch up to track #{i}")
 
 
 # ─────────────────────────────────────────────
 # Cleanup: remove orphaned entries from track_availability
-cur.execute("""
+db = get_db_connection()
+db_cur = db.cursor()
+db_cur.execute("""
     DELETE FROM track_availability
     WHERE track_id NOT IN (
         SELECT track_id FROM liked_tracks
@@ -119,9 +129,8 @@ cur.execute("""
         SELECT id FROM tracks
     );
 """)
-conn.commit()
+db.commit()
+db.close()
 log_event("check_track_availability", "🧹 Removed orphaned rows from track_availability")
 
-cur.close()
-conn.close()
 log_event("check_track_availability", "✅ Finished checking availability")
